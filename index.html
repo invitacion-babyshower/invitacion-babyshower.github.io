@@ -266,7 +266,7 @@ footer{padding:2rem 1rem 5rem;text-align:center;font-size:.9rem;color:var(--cara
       <h2>Confirmá tu asistencia</h2>
       <p class="aviso">Invitación personal e intransferible: no incluye acompañantes ni niños que no figuren en ella.</p>
       <div id="familia" aria-live="polite"></div>
-      <p class="ayuda">Podés cambiar tu respuesta hasta el Domingo 3 de enero.</p>
+      <p class="ayuda">Podés cambiar tu respuesta hasta el <span id="hasta">Domingo 3 de enero</span>.</p>
     </div>
   </section>
 
@@ -459,6 +459,10 @@ async function mostrarFamilia(){
   }
   if (datos.error) { box.innerHTML = `<p>Este link no es válido. Revisá que esté completo o ${escribinos}.</p>`; return; }
   if (!datos.abierto) { box.innerHTML = `<p>La confirmación ya cerró. Cualquier cambio, ${escribinos}.</p>`; return; }
+  if (datos.cierre) { // cada grupo puede tener su propia fecha límite
+    const f = new Date(datos.cierre).toLocaleDateString("es-AR", {weekday: "long", day: "numeric", month: "long", timeZone: "America/Argentina/Buenos_Aires"}).replace(",", "");
+    $("#hasta").textContent = f[0].toUpperCase() + f.slice(1);
+  }
   const m = datos.miembros;
   box.innerHTML = `<div class="grupo"><h3>${esc(datos.g)}</h3><p class="ayuda">Marcá quién viene:</p>${
     m.map((p, i) => `<div class="persona"><span>${esc(p.n)} ${esc(p.a)}</span><div class="opciones" role="group" aria-label="${esc(p.n)}">
@@ -482,7 +486,7 @@ async function mostrarFamilia(){
       $("#confirmar").disabled = false; return;
     }
     box.innerHTML = `<div><p class="script" style="font-size:2.6rem;color:var(--caramelo)">¡Gracias!</p>
-      <p>Recibimos tu confirmación 💗💙</p><p class="ayuda">Si cambian los planes, podés modificarla hasta el 3 de enero.</p>
+      <p>Recibimos tu confirmación 💗💙</p><p class="ayuda">Si cambian los planes, podés modificarla hasta el ${$("#hasta").textContent}.</p>
       ${respuestas.some(r => r.asiste === "sí") ? `<a class="btn" href="${AGENDA}" target="_blank" rel="noopener" style="margin-top:1rem">📅 Agendar en mi calendario</a><br>` : ""}
       <button class="btn btn-sec" id="otra" style="margin-top:1rem">Modificar respuesta</button></div>`;
     $("#otra").onclick = mostrarFamilia;

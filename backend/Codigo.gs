@@ -6,7 +6,7 @@
  * Hojas:
  * - Invitados: grupo | nombre | apellido | asiste | actualizado
  * - Links: una fila por grupo con su código secreto, el link, un botón para mandarlo por WhatsApp (menú 🧸 Invitación → Generar links)
- *   y la fecha en que se mandó (la anota el panel: ver crearPanel)
+ *   y la fecha en que se mandó (la anota el panel: ver crearPanel). Columna F "cierre", opcional: fecha límite propia de ese grupo
  * - Historial: cada cambio de respuesta, con fecha
  *
  * Avisos (Configuración del proyecto → Propiedades del script; los datos de contacto no van en el código, que es público):
@@ -16,7 +16,7 @@
  */
 const HOJA = "Invitados", HOJA_LINKS = "Links", HOJA_HISTORIAL = "Historial";
 const SITIO = "https://invitacion-babyshower.github.io/";
-const CORTE = new Date("2027-01-03T23:59:59-03:00"); // último momento para confirmar o cambiar
+const CORTE = new Date("2027-01-03T23:59:59-03:00"); // último momento para confirmar o cambiar (salvo grupos con "cierre" propio en Links!F)
 const MENSAJE = "¡Hola! 🧸🎈 Te compartimos la invitación al Baby Shower y Revelación de José y Johanna. Desde este link podés ver todos los detalles y confirmar tu asistencia:";
 
 function doGet(e) {
@@ -24,7 +24,8 @@ function doGet(e) {
   if (e.parameter.asistencia !== undefined) return asistencia(e.parameter.asistencia);
   const g = grupoDe(e.parameter.f);
   if (!g) return json({error: "codigo"});
-  return json({g, abierto: new Date() <= CORTE, miembros: filas().filter(p => p.g === g).map(p => ({fila: p.fila, n: p.n, a: p.a, asiste: p.asiste}))});
+  const cierre = cierreDe(g);
+  return json({g, abierto: new Date() <= cierre, cierre: cierre.toISOString(), miembros: filas().filter(p => p.g === g).map(p => ({fila: p.fila, n: p.n, a: p.a, asiste: p.asiste}))});
 }
 
 function doPost(e) {
@@ -52,11 +53,16 @@ function grupoDe(codigo) {
   return fila ? String(fila[0]).trim() : null;
 }
 
+function cierreDe(g) {
+  const fila = libro().getSheetByName(HOJA_LINKS).getDataRange().getValues().slice(1).find(r => String(r[0]).trim() === g);
+  return fila && fila[5] instanceof Date ? fila[5] : CORTE;
+}
+
 // ---------- Escritura ----------
 function guardar(d) {
-  if (new Date() > CORTE) return {error: "cerrado"};
   const g = d && grupoDe(d.f);
   if (!g) return {error: "codigo"};
+  if (new Date() > cierreDe(g)) return {error: "cerrado"};
   if (!Array.isArray(d.respuestas) || !d.respuestas.length) return {error: "datos"};
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
